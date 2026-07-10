@@ -29,7 +29,7 @@ jobs:
 
     # 4. A scriptünk lefuttatása
     - name: Adatgyűjtő szkript futtatása
-      run: python adatgyujto.py
+run: python scraper.py
 
     # 5. Ha keletkezett új adat, azt visszamentjük a fiókodba
     - name: Változások mentése a GitHubra
