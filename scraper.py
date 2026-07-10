@@ -77,7 +77,7 @@ try:
     with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f)
         writer.writerow(fejlec)
-        for telepules, adatsor in sorted(matricak.items()):
+        for telepules, adatsor in matricak.items():
             writer.writerow([telepules] + adatsor)
 
     print(f"Sikeres mentés! Feldolgozott állomások száma: {len(uj_adatok)}")
