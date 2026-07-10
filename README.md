@@ -1,0 +1,1 @@
+# kovizig-esozes-adatok
