@@ -2,40 +2,33 @@ name: KÖVIZIG Napi Adatgyűjtő
 
 on:
   schedule:
-    # Minden nap UTC 09:00-kor fut le (Magyarországon nyáron ez délelőtt 11:00)
     - cron: '0 9 * * *'
-  workflow_dispatch: # Ez gombot ad a felületre, amivel kézzel is bármikor elindíthatod tesztelésre
+  workflow_dispatch:
 
 jobs:
   run-scraper:
     runs-on: ubuntu-latest
 
     steps:
-    # 1. Kód letöltése a GitHub futtató környezetbe
     - name: Repozitórium másolása
       uses: actions/checkout@v4
 
-    # 2. Python környezet felállítása
     - name: Python környezet beállítása
       uses: actions/setup-python@v5
       with:
         python-version: '3.10'
 
-    # 3. Szükséges kiegészítők (Pandas a táblázatokhoz, Requests az internethez) telepítése
     - name: Szükséges Python csomagok telepítése
       run: |
         python -m pip install --upgrade pip
-        pip install requests pandas lxml html5lib beautifulsoup4 
+        pip install requests pandas lxml html5lib
 
-    # 4. A scriptünk lefuttatása
     - name: Adatgyűjtő szkript futtatása
-run: python scraper.py
+      run: python scraper.py
 
-    # 5. Ha keletkezett új adat, azt visszamentjük a fiókodba
     - name: Változások mentése a GitHubra
       run: |
         git config --global user.name "GitHub Actions Bot"
         git config --global user.email "actions@github.com"
         git add *.csv
-        # Csak akkor commitolunk, ha van tényleges változás a fájlokban, így elkerüljük a hibát
-        git diff --quiet && git diff --staged --quiet || (git commit -m "Dátum: $(date +'%Y-%m-%d') - Napi csapadékadatok frissítve" && git push)
+        git diff --quiet && git diff --staged --quiet || (git commit -m "Napi csapadékadatok frissítve" && git push)
