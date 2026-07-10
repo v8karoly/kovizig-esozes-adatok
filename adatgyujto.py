@@ -1,52 +1,84 @@
 import os
+import csv
 import requests
-import pandas as pd
+from bs4 import BeautifulSoup
 from datetime import datetime
 
+# Időpontok meghatározása
 ma = datetime.now()
-honap_neve = ma.strftime("%Y-%m") 
-mai_nap = str(ma.day) 
-
+honap_neve = ma.strftime("%Y-%m")
+mai_nap = str(ma.day)
 csv_fajlnev = f"{honap_neve}.csv"
-url = "https://kovizig.hu"
 
+url = "https://kovizig.hu"
 print(f"Adatok letöltése: {url}")
 
 try:
+    # 1. HTML letöltése és feldolgozása BeautifulSoup-pal
     response = requests.get(url, timeout=30)
     response.raise_for_status()
+    soup = BeautifulSoup(response.text, 'html.parser')
     
-    tables = pd.read_html(response.text)
-    df_web = tables[0]
+    # Megkeressük a táblázat összes sorát
+    rows = soup.find_all('tr')
     
-    df_clean = pd.DataFrame()
-    df_clean['Település'] = df_web.iloc[:, 0].astype(str).str.strip()
-    df_clean[mai_nap] = df_web.iloc[:, 3].astype(str).str.strip()
-    
+    uj_adatok = {}
     nem_kivant = ['Állomás neve', 'Csapadék', 'nan', 'Címünk:', 'Telefon:', 'Körös-vidéki', 'Napi hidrometeorológiai']
-    df_clean = df_clean[~df_clean['Település'].isin(nem_kivant)]
-    df_clean = df_clean[~df_clean['Település'].str.contains('Központi|Városház|Igazgatóság', na=False)]
-    df_clean = df_clean.dropna(subset=['Település'])
-    df_clean = df_clean[df_clean['Település'] != '']
+    
+    for row in rows:
+        cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
+        if len(cols) >= 4:
+            telepules = cols[0]
+            csapadek = cols[3] # 24 órás csapadék oszlop
+            
+            # Szűrések alkalmazása
+            if (telepules and 
+                not any(szoveg in telepules for szoveg in nem_kivant) and 
+                not any(szoveg in telepules for szoveg in ['Központi', 'Városház', 'Igazgatóság'])):
+                uj_adatok[telepules] = csapadek
 
+    # 2. Meglévő CSV beolvasása (ha létezik)
+    matricak = {}
+    fejlec = ['Település']
+    
     if os.path.exists(csv_fajlnev):
-        print(f"Frissítés: {csv_fajlnev}")
-        df_meglevo = pd.read_csv(csv_fajlnev)
-        if mai_nap in df_meglevo.columns:
-            df_meglevo = df_meglevo.drop(columns=[mai_nap])
-        df_frissitett = pd.merge(df_meglevo, df_clean, on='Település', how='outer')
+        with open(csv_fajlnev, mode='r', encoding='utf-8-sig') as f:
+            reader = csv.reader(f)
+            regi_fejlec = next(reader, None)
+            if regi_fejlec:
+                fejlec = regi_fejlec
+                for row in reader:
+                    if row:
+                        matricak[row[0]] = row[1:]
+                        
+        # Ha a mai nap még nincs a fejlécben, hozzáadjuk
+        if mai_nap not in fejlec:
+            fejlec.append(mai_nap)
+            # Minden meglévő sor végére teszünk egy üres értéket az új napnak
+            for t in matricak:
+                matricak[t].append('')
     else:
-        print(f"Új fájl: {csv_fajlnev}")
-        df_frissitett = df_clean
+        fejlec.append(mai_nap)
 
-    napok = [col for col in df_frissitett.columns if col != 'Település']
-    napok = sorted(napok, key=lambda x: int(x) if x.isdigit() else 999)
-    df_frissitett = df_frissitett[['Település'] + napok]
+    # Mai nap oszlopindexének meghatározása a fejlécben
+    mai_index = fejlec.index(mai_nap) - 1
 
-    df_frissitett.to_csv(csv_fajlnev, index=False, encoding='utf-8-sig')
-    print("Sikeres mentés!")
+    # Frissítjük a meglévő és az új adatokat a szótárban
+    for telepules, csapadek in uj_adatok.items():
+        if telepules not in matricak:
+            # Új település esetén feltöltjük üres értékekkel a korábbi napokat
+            matricak[telepules] = [''] * (len(fejlec) - 1)
+        matricak[telepules][mai_index] = csapadek
+
+    # 3. Mentés új vagy frissített CSV fájlba
+    with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
+        writer = csv.writer(f)
+        writer.writerow(fejlec)
+        for telepules, adatsor in sorted(matricak.items()):
+            writer.writerow([telepules] + adatsor)
+
+    print("Sikeres mentés és fájlfrissítés!")
 
 except Exception as e:
-    print(f"Hiba: {e}")
+    print(f"Hiba történt: {e}")
     exit(1)
-
