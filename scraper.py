@@ -19,7 +19,7 @@ honap_neve = ma.strftime("%Y-%m")
 mai_nap = str(ma.day)
 csv_fajlnev = f"{honap_neve}.csv"
 
-url = "https://intranet.kovizig.hu/napi_hidrometeorologiai_adatok.php"
+url = "https://kovizig.hu"
 print(f"Adatok letöltése: {url}")
 
 try:
@@ -33,15 +33,17 @@ try:
     for row in rows:
         cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
         
-        # Ha a sorban van legalább 2 oszlop, és az első oszlop (Állomás) nem üres
         if len(cols) >= 2 and cols[0]:
             telepules = cols[0]
-            
-            # Megkeressük a csapadék oszlopot (ha van 4. oszlop, azt, ha nincs, a legutolsót)
             csapadek = cols[3] if len(cols) >= 4 else cols[-1]
             
-            # Nagyon laza szűrés: csak a nyilvánvalóan felesleges fejléc/lábléc szövegeket hagyjuk ki
-            if not any(szoveg in telepules for szoveg in ['Állomás neve', 'Címünk:', 'Telefon:', 'Napi hidrometeorológiai']):
+            # 0.0 vagy 0 értékek lecserélése egyetlen pontra (.)
+            if csapadek == '0.0' or csapadek == '0':
+                csapadek = '.'
+            
+            # Kiszűrjük a fejléceket ÉS a felesleges "nappal/este" vagy "nappal / este" sort is
+            kihagyando_szovegek = ['Állomás neve', 'Címünk:', 'Telefon:', 'Napi hidrometeorológiai', 'nappal', 'este']
+            if not any(szoveg in telepules.lower() for szoveg in kihagyando_szovegek):
                 uj_adatok[telepules] = csapadek
 
     # Meglévő adatok betöltése
@@ -67,13 +69,13 @@ try:
 
     mai_index = fejlec.index(mai_nap) - 1
 
-    # Adatok összefésülése
+    # Adatok összefésülése az eredeti sorrend megtartásával
     for telepules, csapadek in uj_adatok.items():
         if telepules not in matricak:
             matricak[telepules] = [''] * (len(fejlec) - 1)
         matricak[telepules][mai_index] = csapadek
 
-    # Mentés CSV fájlba
+    # Mentés CSV fájlba (eredeti sorrendben, sorted NÉLKÜL)
     with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f)
         writer.writerow(fejlec)
