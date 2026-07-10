@@ -1,12 +1,15 @@
-
 import os
 import csv
 import sys
 import subprocess
 import requests
+import urllib3
 from datetime import datetime
 
-# Ha hiányzik a bs4, a Python itt helyben, kényszerítve telepíti
+# Letiltjuk az SSL figyelmeztetések kiírását, hogy tiszta legyen a naplónk
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# Ha hiányzik a bs4, a Python itt helyben telepíti
 try:
     from bs4 import BeautifulSoup
 except ModuleNotFoundError:
@@ -18,11 +21,13 @@ honap_neve = ma.strftime("%Y-%m")
 mai_nap = str(ma.day)
 csv_fajlnev = f"{honap_neve}.csv"
 
+# Pontos teljes intranet URL használata
 url = "https://kovizig.hu"
 print(f"Adatok letöltése: {url}")
 
 try:
-    response = requests.get(url, timeout=30)
+    # A verify=False kikapcsolja a szigorú SSL igazolás-ellenőrzést
+    response = requests.get(url, timeout=30, verify=False)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, 'html.parser')
     
