@@ -1,8 +1,17 @@
 import os
 import csv
+import sys
+import subprocess
 import requests
-from bs4 import BeautifulSoup
 from datetime import datetime
+
+# Automatikus BeautifulSoup4 telepítés, ha hiányozna a környezetből
+try:
+    from bs4 import BeautifulSoup
+except ModuleNotFoundError:
+    print("BeautifulSoup4 nem található, automatikus telepítés...")
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "beautifulsoup4"])
+    from bs4 import BeautifulSoup
 
 # Időpontok meghatározása
 ma = datetime.now()
