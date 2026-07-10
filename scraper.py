@@ -6,10 +6,8 @@ import requests
 import urllib3
 from datetime import datetime
 
-# Letiltjuk az SSL figyelmeztetések kiírását, hogy tiszta legyen a naplónk
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# Ha hiányzik a bs4, a Python itt helyben telepíti
 try:
     from bs4 import BeautifulSoup
 except ModuleNotFoundError:
@@ -21,31 +19,32 @@ honap_neve = ma.strftime("%Y-%m")
 mai_nap = str(ma.day)
 csv_fajlnev = f"{honap_neve}.csv"
 
-# Pontos teljes intranet URL használata
-url = "https://kovizig.hu"
+url = "https://intranet.kovizig.hu/napi_hidrometeorologiai_adatok.php"
 print(f"Adatok letöltése: {url}")
 
 try:
-    # A verify=False kikapcsolja a szigorú SSL igazolás-ellenőrzést
     response = requests.get(url, timeout=30, verify=False)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, 'html.parser')
     
     rows = soup.find_all('tr')
     uj_adatok = {}
-    nem_kivant = ['Állomás neve', 'Csapadék', 'nan', 'Címünk:', 'Telefon:', 'Körös-vidéki', 'Napi hidrometeorológiai']
     
     for row in rows:
         cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
-        if len(cols) >= 4:
+        
+        # Ha a sorban van legalább 2 oszlop, és az első oszlop (Állomás) nem üres
+        if len(cols) >= 2 and cols[0]:
             telepules = cols[0]
-            csapadek = cols[3]
             
-            if (telepules and 
-                not any(szoveg in telepules for szoveg in nem_kivant) and 
-                not any(szoveg in telepules for szoveg in ['Központi', 'Városház', 'Igazgatóság'])):
+            # Megkeressük a csapadék oszlopot (ha van 4. oszlop, azt, ha nincs, a legutolsót)
+            csapadek = cols[3] if len(cols) >= 4 else cols[-1]
+            
+            # Nagyon laza szűrés: csak a nyilvánvalóan felesleges fejléc/lábléc szövegeket hagyjuk ki
+            if not any(szoveg in telepules for szoveg in ['Állomás neve', 'Címünk:', 'Telefon:', 'Napi hidrometeorológiai']):
                 uj_adatok[telepules] = csapadek
 
+    # Meglévő adatok betöltése
     matricak = {}
     fejlec = ['Település']
     
@@ -68,18 +67,20 @@ try:
 
     mai_index = fejlec.index(mai_nap) - 1
 
+    # Adatok összefésülése
     for telepules, csapadek in uj_adatok.items():
         if telepules not in matricak:
             matricak[telepules] = [''] * (len(fejlec) - 1)
         matricak[telepules][mai_index] = csapadek
 
+    # Mentés CSV fájlba
     with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f)
         writer.writerow(fejlec)
         for telepules, adatsor in sorted(matricak.items()):
             writer.writerow([telepules] + adatsor)
 
-    print("Sikeres mentés!")
+    print(f"Sikeres mentés! Feldolgozott állomások száma: {len(uj_adatok)}")
 
 except Exception as e:
     print(f"Hiba: {e}")
