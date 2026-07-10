@@ -19,7 +19,7 @@ honap_neve = ma.strftime("%Y-%m")
 mai_nap = str(ma.day)
 csv_fajlnev = f"{honap_neve}.csv"
 
-url = "https://kovizig.hu"
+url = "https://intranet.kovizig.hu/napi_hidrometeorologiai_adatok.php"
 print(f"Adatok letöltése: {url}")
 
 try:
@@ -31,33 +31,34 @@ try:
     uj_adatok = {}
     
     for row in rows:
+        # Összegyűjtjük a sorban lévő összes cellát (td és th elemeket is)
         cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
         
-        # Csak a valódi adatsorokat dolgozzuk fel (amik legalább 4 oszloposak)
-        if len(cols) >= 4:
-            telepules = cols[0]
-            # A 24 órás csapadékadat a 4. oszlopban van (3-as index)
-            csapadek_nyers = cols[3] 
+        # Ha a sor üres, vagy kevesebb mint 4 elem van benne, átugorjuk
+        if len(cols) < 4:
+            continue
             
-            # Szigorú fejléc- és technikai sor szűrés
-            szoveg_kisbetu = telepules.lower()
-            kihagyando = ['állomás neve', 'napi hidrometeorológiai', 'nappal', 'éjszaka', '24 óra', 'címünk:', 'telefon:']
+        telepules = cols[0]
+        # A 24 óra alatt leesett csapadék a 4. oszlopban van (3-as index)
+        csapadek_nyers = cols[3]
+        
+        # Szigorú szűrés a felesleges technikai sorok és fejlécek kiszűrésére
+        szoveg_kisbetu = telepules.lower()
+        kihagyando = ['állomás neve', 'napi hidrometeorológiai', 'nappal', 'éjszaka', '24 óra', 'címünk:', 'telefon:', 'leválogatott']
+        
+        if telepules and not any(szzo in szoveg_kisbetu for szzo in kihagyando):
             
-            if telepules and not any(szzo in szoveg_kisbetu for szzo in kihagyando):
-                
-                # Ha 0, 0.0 vagy 0,0 az érték, pontra cseréljük
-                if csapadek_nyers in ['0', '0.0', '0,0']:
-                    csapadek_vegleges = '.'
-                # Ha üres, üresen hagyjuk
-                elif csapadek_nyers == '':
-                    csapadek_vegleges = ''
-                # Minden más valós adatot (pl. 0.1, 5.4, 12.0) változatlanul hagyunk
-                else:
-                    csapadek_vegleges = csapadek_nyers
-                
-                uj_adatok[telepules] = csapadek_vegleges
+            # Formázzuk a csapadék adatot a kérésed szerint
+            if csapadek_nyers in ['0', '0.0', '0,0']:
+                csapadek_vegleges = '.'
+            elif csapadek_nyers == '':
+                csapadek_vegleges = ''
+            else:
+                csapadek_vegleges = csapadek_nyers
+            
+            uj_adatok[telepules] = csapadek_vegleges
 
-    # Meglévő CSV adatok beolvasása (ha már van ilyen fájl)
+    # Meglévő CSV adatok beolvasása (ha már létezik a havi fájl)
     matricak = {}
     fejlec = ['Település']
     
@@ -80,7 +81,7 @@ try:
 
     mai_index = fejlec.index(mai_nap) - 1
 
-    # Új adatok hozzáadása (megtartva a weboldal EREDETI sorrendjét)
+    # Új napi adatok hozzáadása (megtartva a weboldal EREDETI sorrendjét)
     for telepules, csapadek in uj_adatok.items():
         if telepules not in matricak:
             matricak[telepules] = [''] * (len(fejlec) - 1)
@@ -91,6 +92,8 @@ try:
         writer = csv.writer(f)
         writer.writerow(fejlec)
         
+        # Ha a fájl már létezett, a korábbi sorrendet tartjuk meg.
+        # Ha teljesen új, akkor a weboldal aktuális sorrendjét követjük.
         sorrend = list(matricak.keys()) if os.path.exists(csv_fajlnev) else list(uj_adatok.keys())
         
         for telepules in sorrend:
