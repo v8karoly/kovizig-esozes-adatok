@@ -1,65 +1,65 @@
-﻿Település,2,3,4,5,6
-Stei (Vaskohsziklás - INMH),.,.,.,.,
-Stina de Vale (Biharfüred - INMH),.,.,.,.,
-Vladeasa (Vigyázó - INMH),,.,.,.,
-Gurahont (Honcto - INMH),.,.,.,.,
-Chisineu-Cris (Köröskisjeno - INMH),.,.,.,.,
-Oradea (Nagyvárad - INMH),,,,,
-Borod (Nagybáród - INMH),,,,,
-Huedin (Bánffyhunyad - INMH),.,.,.,.,
-Sacueni (Székelyhíd - INMH),.,.,.,0.2,
-Remete,.,.,.,.,.
-Erdomente,.,.,.,.,.
-Ant,.,.,.,.,.
-Gyulavári,.,.,.,0.2,.
-Gyula-Itceér,.,.,.,.,0.3
-Gyulai duzzasztó,.,.,Nyom,Nyom,.
-Békéscsaba,.,.,Nyom,Nyom,.
-Békés II/4,.,.,Nyom,Nyom,.
-Szeregyháza,.,.,Nyom,.,.
-Elek,.,.,.,Nyom,.
-Doboz-Gerla,.,.,.,.,.
-Nagyzug,.,.,.,.,.
-Köröstarcsa,.,.,.,Nyom,.
-Doboz,.,.,Nyom,0.1,.
-Békés híd,.,.,Nyom,0.2,Nyom
-Mezoberény-Hosszúfok,.,.,0.1,0.1,Nyom
-Mezogyán,.,.,.,.,.
-Méhkerék,.,.,.,0.2,.
-Sarkad-Malomfok,.,.,.,Nyom,.
-Sarkad-Sitka,.,.,.,0.1,.
-Sarkad,,,,,
-Békés-Vizesfás,.,.,0.1,0.2,.
-Békési duzzasztó,.,.,Nyom,0.1,.
-Gyula,,.,.,.,
-Darvas,.,.,.,0.2,.
-Szeghalom,.,.,.,.,.
-Töviskes,.,.,.,.,.
-Füzesgyarmat,.,.,.,.,.
-Báté,.,.,.,.,.
-Ecsegfalva,.,.,.,.,.
-Németzug,.,.,.,.,.
-Szandazug,.,.,.,.,.
-Peres,.,.,.,.,.
-Dévaványa,.,.,.,.,.
-Csudaballa,.,.,.,.,.
-Körösszakál,.,.,.,.,.
-Nagytóti,.,.,.,.,.
-Sebesfok,.,.,.,.,.
-Ujiráz-Kót,.,.,.,.,.
-Vészto,.,.,.,.,.
-Dióér I. (Fokihíd),.,.,.,.,.
-Körösladányi duzzasztó,.,.,.,.,.
-Békésszentandrás gátorház,.,.,.,0.2,.
-Szarvas,.,.,.,0.1,.
-Kisorveto,.,.,.,Nyom,.
-Fazekaszug,.,.,.,Nyom,.
-Endrod,.,.,.,.,.
-Gyoma,.,.,.,.,.
-Szarvas-Kákafok,.,.,.,0.2,.
-Csabacsud,.,.,.,0.1,.
-Csorvás,.,.,.,0.1,.
-Bökényi duzzasztó,.,.,.,0.2,.
-Mezoberény,.,.,.,.,.
-Félhalom,.,.,.,.,.
-Békésszentandrási duzzasztó,.,.,.,Nyom,.
+﻿Település,2,3,4,5,6,7
+Stei (Vaskohsziklás - INMH),.,.,.,.,,
+Stina de Vale (Biharfüred - INMH),.,.,.,.,,
+Vladeasa (Vigyázó - INMH),,.,.,.,,
+Gurahont (Honcto - INMH),.,.,.,.,,
+Chisineu-Cris (Köröskisjeno - INMH),.,.,.,.,,
+Oradea (Nagyvárad - INMH),,,,,,
+Borod (Nagybáród - INMH),,,,,,
+Huedin (Bánffyhunyad - INMH),.,.,.,.,,
+Sacueni (Székelyhíd - INMH),.,.,.,0.2,,
+Remete,.,.,.,.,.,.
+Erdomente,.,.,.,.,.,.
+Ant,.,.,.,.,.,.
+Gyulavári,.,.,.,0.2,.,.
+Gyula-Itceér,.,.,.,.,0.3,.
+Gyulai duzzasztó,.,.,Nyom,Nyom,.,.
+Békéscsaba,.,.,Nyom,Nyom,.,.
+Békés II/4,.,.,Nyom,Nyom,.,.
+Szeregyháza,.,.,Nyom,.,.,.
+Elek,.,.,.,Nyom,.,.
+Doboz-Gerla,.,.,.,.,.,.
+Nagyzug,.,.,.,.,.,.
+Köröstarcsa,.,.,.,Nyom,.,.
+Doboz,.,.,Nyom,0.1,.,.
+Békés híd,.,.,Nyom,0.2,Nyom,.
+Mezoberény-Hosszúfok,.,.,0.1,0.1,Nyom,.
+Mezogyán,.,.,.,.,.,.
+Méhkerék,.,.,.,0.2,.,.
+Sarkad-Malomfok,.,.,.,Nyom,.,.
+Sarkad-Sitka,.,.,.,0.1,.,.
+Sarkad,,,,,,
+Békés-Vizesfás,.,.,0.1,0.2,.,.
+Békési duzzasztó,.,.,Nyom,0.1,.,.
+Gyula,,.,.,.,,.
+Darvas,.,.,.,0.2,.,.
+Szeghalom,.,.,.,.,.,.
+Töviskes,.,.,.,.,.,.
+Füzesgyarmat,.,.,.,.,.,.
+Báté,.,.,.,.,.,.
+Ecsegfalva,.,.,.,.,.,.
+Németzug,.,.,.,.,.,.
+Szandazug,.,.,.,.,.,.
+Peres,.,.,.,.,.,.
+Dévaványa,.,.,.,.,.,.
+Csudaballa,.,.,.,.,.,.
+Körösszakál,.,.,.,.,.,.
+Nagytóti,.,.,.,.,.,.
+Sebesfok,.,.,.,.,.,.
+Ujiráz-Kót,.,.,.,.,.,.
+Vészto,.,.,.,.,.,.
+Dióér I. (Fokihíd),.,.,.,.,.,.
+Körösladányi duzzasztó,.,.,.,.,.,.
+Békésszentandrás gátorház,.,.,.,0.2,.,.
+Szarvas,.,.,.,0.1,.,.
+Kisorveto,.,.,.,Nyom,.,.
+Fazekaszug,.,.,.,Nyom,.,.
+Endrod,.,.,.,.,.,.
+Gyoma,.,.,.,.,.,.
+Szarvas-Kákafok,.,.,.,0.2,.,.
+Csabacsud,.,.,.,0.1,.,.
+Csorvás,.,.,.,0.1,.,.
+Bökényi duzzasztó,.,.,.,0.2,.,.
+Mezoberény,.,.,.,.,.,.
+Félhalom,.,.,.,.,.,.
+Békésszentandrási duzzasztó,.,.,.,Nyom,.,.
