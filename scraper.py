@@ -45,7 +45,6 @@ try:
     teljes_fejlec = ['Település'] + [str(n) for n in range(1, napok_szama + 1)]
 
     # 3. Meglévő adatok beolvasása napokhoz rendelve
-    # Struktúra: { 'Település': {'2': '.', '15': '1.0', ...} }
     adat_matrix = {}
     sorrend = []
     fajl_letezett = os.path.exists(csv_fajlnev)
@@ -65,7 +64,6 @@ try:
                     for idx, ertek in enumerate(r[1:], start=1):
                         if idx < len(regi_fejlec):
                             nap_kulcs = regi_fejlec[idx].strip()
-                            # Korábbi "Nyom" bejegyzések egységesítése "Ny"-re
                             if ertek.strip().lower() == 'nyom':
                                 ertek = 'Ny'
                             adat_matrix[telepules][nap_kulcs] = ertek
