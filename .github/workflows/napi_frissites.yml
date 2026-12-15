@@ -1,37 +1,120 @@
-name: KÖVIZIG Napi Adatgyűjtő
+import os
+import re
+import csv
+import requests
+import urllib3
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from bs4 import BeautifulSoup
 
-on:
-  schedule:
-    - cron: '17 8 * * *'
-  workflow_dispatch:
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-permissions:
-  contents: write
+magyar_ido = datetime.now(ZoneInfo("Europe/Budapest"))
+if magyar_ido.hour < 8:
+    print(f"Még túl korán van ({magyar_ido.strftime('%H:%M')}), futás kihagyva.")
+    exit(0)
 
-jobs:
-  run-scraper:
-    runs-on: ubuntu-latest
+url = "https://kovizig.hu"
+print(f"Adatok letöltése: {url}")
 
-    steps:
-    - name: Repozitórium másolása
-      uses: actions/checkout@v4
+try:
+    response = requests.get(url, timeout=30, verify=False)
+    response.raise_for_status()
+    # Karakterkódolás javítása az ékezetek miatt
+    response.encoding = response.apparent_encoding
+    soup = BeautifulSoup(response.text, 'html.parser')
 
-    - name: Python környezet beállítása
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
+    szoveg = soup.get_text()
+    datum_talalat = re.search(r"Leválogatott időpont:\s*(\d{4})\.(\d{2})\.(\d{2})\.", szoveg)
 
-    - name: Szükséges Python csomagok telepítése
-      run: |
-        python -m pip install --upgrade pip
-        pip install requests beautifulsoup4
+    if datum_talalat:
+        ev, honap, nap = datum_talalat.groups()
+        honap_neve = f"{ev}-{honap}"
+        mai_nap = str(int(nap))
+    else:
+        print("Nem található a leválogatott időpont az oldalon.")
+        exit(0)
 
-    - name: Adatgyűjtő szkript futtatása
-      run: python scraper.py
+    csv_fajlnev = f"{honap_neve}.csv"
 
-    - name: Változások mentése a GitHubra
-      run: |
-        git config --global user.name "GitHub Actions Bot"
-        git config --global user.email "actions@github.com"
-        git add *.csv
-        git diff --quiet && git diff --staged --quiet || (git commit -m "Napi csapadékadatok frissítve" && git push)
+    # Weboldal adatainak kinyerése
+    rows = soup.find_all('tr')
+    uj_adatok = {}
+
+    for row in rows:
+        cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
+        if len(cols) < 4:
+            continue
+
+        telepules = cols[0]
+        csapadek_nyers = cols[3]
+
+        szoveg_kisbetu = telepules.lower()
+        kihagyando = ['állomás neve', 'napi hidrometeorológiai', 'nappal', 'éjszaka', '24 óra', 'címünk:', 'telefon:', 'leválogatott']
+
+        if telepules and not any(szo in szoveg_kisbetu for szo in kihagyando):
+            if csapadek_nyers in ['0', '0.0', '0,0']:
+                csapadek_vegleges = '.'
+            elif csapadek_nyers == '':
+                csapadek_vegleges = ''
+            else:
+                csapadek_vegleges = csapadek_nyers
+
+            uj_adatok[telepules] = csapadek_vegleges
+
+    if not uj_adatok:
+        print("Nem találhatók feldolgozható adatok az oldalon.")
+        exit(0)
+
+    # Meglévő CSV beolvasása (elválasztójel automatikus felismerésével)
+    matricak = {}
+    fejlec = ['Település']
+    elvalaszto = ','
+    fajl_letezett = os.path.exists(csv_fajlnev)
+
+    if fajl_letezett:
+        with open(csv_fajlnev, mode='r', encoding='utf-8-sig') as f:
+            minta = f.read(1024)
+            if ';' in minta and minta.count(';') > minta.count(','):
+                elvalaszto = ';'
+            f.seek(0)
+            
+            reader = csv.reader(f, delimiter=elvalaszto)
+            regi_fejlec = next(reader, None)
+            if regi_fejlec:
+                fejlec = [col.strip() for col in regi_fejlec]
+                for r in reader:
+                    if r:
+                        matricak[r[0].strip()] = r[1:]
+
+    # Ha a mai nap még nincs a fejlécben, hozzáfűzzük a végére
+    if mai_nap not in fejlec:
+        fejlec.append(mai_nap)
+
+    mai_index = fejlec.index(mai_nap) - 1
+
+    # Sorok hosszának egységesítése, hogy ne legyen IndexError
+    for t in matricak:
+        while len(matricak[t]) < len(fejlec) - 1:
+            matricak[t].append('')
+
+    # Adatok beírása a megfelelő oszlopba (akkor is, ha az oszlop már létezett üresen)
+    for telepules, csapadek in uj_adatok.items():
+        if telepules not in matricak:
+            matricak[telepules] = [''] * (len(fejlec) - 1)
+        matricak[telepules][mai_index] = csapadek
+
+    # Mentés CSV fájlba
+    with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
+        writer = csv.writer(f, delimiter=elvalaszto)
+        writer.writerow(fejlec)
+        sorrend = list(matricak.keys()) if fajl_letezett else list(uj_adatok.keys())
+        for telepules in sorrend:
+            if telepules in matricak:
+                writer.writerow([telepules] + matricak[telepules])
+
+    print(f"Sikeres mentés ({honap_neve}-{mai_nap})! Feldolgozott állomások: {len(uj_adatok)}")
+
+except Exception as e:
+    print(f"Hiba: {e}")
+    exit(1)
