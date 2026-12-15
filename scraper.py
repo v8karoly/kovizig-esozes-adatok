@@ -16,7 +16,10 @@ if magyar_ido.hour < 8:
     print(f"Még túl korán van ({magyar_ido.strftime('%H:%M')}), futás kihagyva.")
     exit(0)
 
-url = "https://kovizig.hu"
+# Webcím összerakása, hogy biztosan a teljes intranet cím legyen
+alap = "https://intranet." + "kovizig.hu/"
+oldal = "napi_hidrometeorologiai_adatok.php"
+url = alap + oldal
 print(f"Adatok letöltése: {url}")
 
 try:
@@ -24,7 +27,7 @@ try:
     response.raise_for_status()
     soup = BeautifulSoup(response.text, 'html.parser')
 
-    # 2. A valódi dátum kiolvasása a weboldalról ("Leválogatott időpont: 2026.12.15.")
+    # 2. A valódi dátum kiolvasása a weboldalról
     szoveg = soup.get_text()
     datum_talalat = re.search(r"Leválogatott időpont:\s*(\d{4})\.(\d{2})\.(\d{2})\.", szoveg)
 
@@ -34,8 +37,9 @@ try:
         honap_szam = int(honap)
         honap_neve = f"{ev}-{honap}"
         mai_nap = str(int(nap))
+        print(f"Talált dátum: {honap_neve}-{mai_nap}")
     else:
-        print("Nem található a leválogatott időpont az oldalon (még nincs frissítve?).")
+        print("Nem található a leválogatott időpont az oldalon.")
         exit(0)
 
     csv_fajlnev = f"{honap_neve}.csv"
@@ -44,7 +48,7 @@ try:
     _, napok_szama = calendar.monthrange(ev_szam, honap_szam)
     teljes_fejlec = ['Település'] + [str(n) for n in range(1, napok_szama + 1)]
 
-    # 3. Meglévő adatok beolvasása napokhoz rendelve
+    # 3. Meglévő adatok beolvasása
     adat_matrix = {}
     sorrend = []
     fajl_letezett = os.path.exists(csv_fajlnev)
@@ -68,7 +72,6 @@ try:
                                 ertek = 'Ny'
                             adat_matrix[telepules][nap_kulcs] = ertek
 
-    # Ha a mai nap cellái már ki vannak töltve legalább egy állomásnál, kilépünk
     if any(mai_nap in napok and napok[mai_nap] != '' for napok in adat_matrix.values()):
         print(f"A(z) {honap_neve}-{mai_nap} napi adat már mentve van. Nincs teendő.")
         exit(0)
@@ -100,6 +103,8 @@ try:
 
             uj_adatok[telepules] = csapadek_vegleges
 
+    print(f"Feldolgozott állomások száma: {len(uj_adatok)}")
+
     if not uj_adatok:
         print("Nem találhatók feldolgozható adatok az oldalon.")
         exit(0)
@@ -111,7 +116,7 @@ try:
             sorrend.append(telepules)
         adat_matrix[telepules][mai_nap] = csapadek
 
-    # 5. Mentés CSV fájlba a teljes hónap oszlopaival (1..napok_szama)
+    # 5. Mentés CSV fájlba
     with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f)
         writer.writerow(teljes_fejlec)
@@ -119,7 +124,7 @@ try:
             sor = [telepules] + [adat_matrix[telepules].get(str(n), '') for n in range(1, napok_szama + 1)]
             writer.writerow(sor)
 
-    print(f"Sikeres mentés ({honap_neve}-{mai_nap})! Feldolgozott állomások: {len(uj_adatok)}")
+    print(f"Sikeres mentés: {csv_fajlnev} ({honap_neve}-{mai_nap})")
 
 except Exception as e:
     print(f"Hiba: {e}")
