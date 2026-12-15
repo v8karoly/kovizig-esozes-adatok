@@ -21,42 +21,26 @@ oldal = "napi_hidrometeorologiai_adatok.php"
 url = alap + oldal
 print(f"Adatok letöltése: {url}")
 
-try:
-    response = requests.get(url, timeout=30, verify=False)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, 'html.parser')
+def formaz_ertek(nyers):
+    if nyers in ['0', '0.0', '0,0']:
+        return '.'
+    elif nyers.lower() == 'nyom':
+        return 'Ny'
+    elif nyers == '':
+        return ''
+    return nyers
 
-    # 2. A valódi dátum kiolvasása (ha az oldal épp hibás, az aktuális dátumot használja)
-    szoveg = soup.get_text()
-    datum_talalat = re.search(r"Leválogatott időpont:\s*(\d{4})\.(\d{2})\.(\d{2})\.", szoveg)
-
-    if datum_talalat:
-        ev, honap, nap = datum_talalat.groups()
-        ev_szam = int(ev)
-        honap_szam = int(honap)
-        honap_neve = f"{ev}-{honap}"
-        mai_nap = str(int(nap))
-    else:
-        ev_szam = magyar_ido.year
-        honap_szam = magyar_ido.month
-        honap_neve = magyar_ido.strftime("%Y-%m")
-        mai_nap = str(magyar_ido.day)
-        print(f"Dátum nem olvasható az oldalról, rendszerdátum használata: {honap_neve}-{mai_nap}")
-
-    csv_fajlnev = f"{honap_neve}.csv"
-
-    # Hónap napjainak meghatározása + összegző oszlop a végén
+def csv_frissites(fajlnev, uj_adatok, ev_szam, honap_szam, mai_nap, osszeg_tipus):
     _, napok_szama = calendar.monthrange(ev_szam, honap_szam)
-    osszeg_oszlop_neve = "Havi összeg (mm)"
+    osszeg_oszlop_neve = "Havi összeg (mm)" if osszeg_tipus == "sum" else "Havi max (cm)"
     teljes_fejlec = ['Település'] + [str(n) for n in range(1, napok_szama + 1)] + [osszeg_oszlop_neve]
 
-    # 3. Meglévő adatok beolvasása
     adat_matrix = {}
     sorrend = []
-    fajl_letezett = os.path.exists(csv_fajlnev)
+    fajl_letezett = os.path.exists(fajlnev)
 
     if fajl_letezett:
-        with open(csv_fajlnev, mode='r', encoding='utf-8-sig') as f:
+        with open(fajlnev, mode='r', encoding='utf-8-sig') as f:
             minta = f.read(1024)
             elvalaszto = ';' if minta.count(';') > minta.count(',') else ','
             f.seek(0)
@@ -81,68 +65,90 @@ try:
                                 ertek = 'Ny'
                             adat_matrix[telepules][nap_kulcs] = ertek
 
-    # 4. Weboldal adatainak feldolgozása
-    rows = soup.find_all('tr')
-    uj_adatok = {}
-
-    for row in rows:
-        cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
-        if len(cols) < 4:
-            continue
-
-        telepules = cols[0]
-        csapadek_nyers = cols[3]
-
-        szoveg_kisbetu = telepules.lower()
-        kihagyando = ['állomás neve', 'napi hidrometeorológiai', 'nappal', 'éjszaka', '24 óra', 'címünk:', 'telefon:', 'leválogatott']
-
-        if telepules and not any(szo in szoveg_kisbetu for szo in kihagyando):
-            if csapadek_nyers in ['0', '0.0', '0,0']:
-                csapadek_vegleges = '.'
-            elif csapadek_nyers.lower() == 'nyom':
-                csapadek_vegleges = 'Ny'
-            elif csapadek_nyers == '':
-                csapadek_vegleges = ''
-            else:
-                csapadek_vegleges = csapadek_nyers
-
-            uj_adatok[telepules] = csapadek_vegleges
-
-    # Ha nincs új adat az oldalon és a CSV sem létezett még, kilépünk
     if not uj_adatok and not fajl_letezett:
-        print("Nincs új adat az oldalon és meglévő CSV sem található.")
-        exit(0)
+        return
 
-    # Új adatok beillesztése a mai nap alá (ha sikerült letölteni őket)
-    for telepules, csapadek in uj_adatok.items():
+    for telepules, ertek in uj_adatok.items():
         if telepules not in adat_matrix:
             adat_matrix[telepules] = {}
             sorrend.append(telepules)
-        adat_matrix[telepules][mai_nap] = csapadek
+        adat_matrix[telepules][mai_nap] = ertek
 
-    # 5. Mentés CSV fájlba + havi összeg kiszámítása minden sorra
-    with open(csv_fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
+    with open(fajlnev, mode='w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f, delimiter=',')
         writer.writerow(teljes_fejlec)
         for telepules in sorrend:
             napi_ertekek = [adat_matrix[telepules].get(str(n), '') for n in range(1, napok_szama + 1)]
 
-            osszeg = 0.0
+            ertekek_szamkent = []
             volt_adat = False
             for ertek in napi_ertekek:
                 if ertek != '':
                     volt_adat = True
                 if ertek not in ['', '.', 'Ny', 'ny']:
                     try:
-                        osszeg += float(ertek.replace(',', '.'))
+                        ertekek_szamkent.append(float(ertek.replace(',', '.')))
                     except ValueError:
                         pass
 
-            havi_osszeg_str = f"{osszeg:.1f}" if volt_adat else ""
-            sor = [telepules] + napi_ertekek + [havi_osszeg_str]
-            writer.writerow(sor)
+            if not volt_adat:
+                vegso_mutato = ""
+            elif osszeg_tipus == "sum":
+                vegso_mutato = f"{sum(ertekek_szamkent):.1f}"
+            else:
+                max_ho = max(ertekek_szamkent) if ertekek_szamkent else 0.0
+                vegso_mutato = f"{int(max_ho)}" if max_ho.is_integer() else f"{max_ho:.1f}"
 
-    print(f"Sikeres mentés és összegzés: {csv_fajlnev} (új adatok: {len(uj_adatok)} állomás)")
+            writer.writerow([telepules] + napi_ertekek + [vegso_mutato])
+
+try:
+    response = requests.get(url, timeout=30, verify=False)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, 'html.parser')
+
+    # 2. A valódi dátum kiolvasása a weboldalról
+    szoveg = soup.get_text()
+    datum_talalat = re.search(r"Leválogatott időpont:\s*(\d{4})\.(\d{2})\.(\d{2})\.", szoveg)
+
+    if datum_talalat:
+        ev, honap, nap = datum_talalat.groups()
+        ev_szam = int(ev)
+        honap_szam = int(honap)
+        honap_neve = f"{ev}-{honap}"
+        mai_nap = str(int(nap))
+    else:
+        ev_szam = magyar_ido.year
+        honap_szam = magyar_ido.month
+        honap_neve = magyar_ido.strftime("%Y-%m")
+        mai_nap = str(magyar_ido.day)
+        print(f"Dátum nem olvasható az oldalról, rendszerdátum használata: {honap_neve}-{mai_nap}")
+
+    # 3. Weboldal adatainak feldolgozása (Csapadék: cols[3], Reggeli hó: cols[5])
+    rows = soup.find_all('tr')
+    uj_csapadek = {}
+    uj_ho = {}
+
+    for row in rows:
+        cols = [td.get_text().strip() for td in row.find_all(['td', 'th'])]
+        if len(cols) < 6:
+            continue
+
+        telepules = cols[0]
+        szoveg_kisbetu = telepules.lower()
+        kihagyando = ['állomás neve', 'napi hidrometeorológiai', 'nappal', 'éjszaka', '24 óra', 'címünk:', 'telefon:', 'leválogatott']
+
+        if telepules and not any(szo in szoveg_kisbetu for szo in kihagyando):
+            uj_csapadek[telepules] = formaz_ertek(cols[3])
+            uj_ho[telepules] = formaz_ertek(cols[5])
+
+    # 4. Mindkét CSV fájl frissítése
+    csapadek_fajl = f"{honap_neve}.csv"
+    ho_fajl = f"{honap_neve}-ho.csv"
+
+    csv_frissites(csapadek_fajl, uj_csapadek, ev_szam, honap_szam, mai_nap, osszeg_tipus="sum")
+    csv_frissites(ho_fajl, uj_ho, ev_szam, honap_szam, mai_nap, osszeg_tipus="max")
+
+    print(f"Sikeres mentés: {csapadek_fajl} és {ho_fajl} ({honap_neve}-{mai_nap})")
 
 except Exception as e:
     print(f"Hiba: {e}")
